@@ -131,7 +131,7 @@ const ReferenceListsPage: React.FC = () => {
   );
 
   return (
-    <div className="pb-6 max-w-4xl">
+    <div className="pb-6">
       <div className="mb-4">
         <div className="text-[10px] font-bold uppercase tracking-[1.4px] mb-1" style={{ color: NAVY }}>
           {t('referenceLists.eyebrow')}
