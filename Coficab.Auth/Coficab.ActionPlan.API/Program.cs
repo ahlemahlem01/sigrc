@@ -64,14 +64,21 @@ builder.Services.AddScoped<IBadgeService, BadgeService>();
 builder.Services.AddScoped<IDocumentService, DocumentService>();
 builder.Services.AddScoped<ITimelineService, TimelineService>();
 builder.Services.AddScoped<IEmployeeActivityService, EmployeeActivityService>();
-builder.Services.AddHostedService<Coficab.ActionPlan.API.Services.DatabaseMigrationHostedService>();
-builder.Services.AddHostedService<Coficab.ActionPlan.API.Services.ProductionReferenceDataInitializer>();
-builder.Services.AddHostedService<Coficab.ActionPlan.API.Services.EmployeeActivityHostedService>();
-builder.Services.AddHostedService<Coficab.ActionPlan.API.Services.ReportScheduleHostedService>();
-builder.Services.AddHostedService<Coficab.ActionPlan.API.Services.NotificationDigestHostedService>();
-// Anomaly detection is event-driven (ClaimCreated/ClaimClosed → MediatR handlers).
-// Keep DetectAndPersistAsync for manual reconciliation if needed.
-builder.Services.AddHostedService<Coficab.ActionPlan.API.Services.SemanticEmbeddingHostedService>();
+// Horizontal scaling: when several copies of this API run behind a load balancer, exactly ONE of them (the "worker") runs the background jobs
+// (migrations, reference data, report schedules, notification digests, activity, embeddings); the others only answer HTTP requests.
+// Scaling__RunBackgroundJobs=false turns the jobs off on a copy. The default (true) keeps the single-copy behaviour.
+var runBackgroundJobs = builder.Configuration.GetValue("Scaling:RunBackgroundJobs", true);
+if (runBackgroundJobs)
+{
+    builder.Services.AddHostedService<Coficab.ActionPlan.API.Services.DatabaseMigrationHostedService>();
+    builder.Services.AddHostedService<Coficab.ActionPlan.API.Services.ProductionReferenceDataInitializer>();
+    builder.Services.AddHostedService<Coficab.ActionPlan.API.Services.EmployeeActivityHostedService>();
+    builder.Services.AddHostedService<Coficab.ActionPlan.API.Services.ReportScheduleHostedService>();
+    builder.Services.AddHostedService<Coficab.ActionPlan.API.Services.NotificationDigestHostedService>();
+    // Anomaly detection is event-driven (ClaimCreated/ClaimClosed → MediatR handlers).
+    // Keep DetectAndPersistAsync for manual reconciliation if needed.
+    builder.Services.AddHostedService<Coficab.ActionPlan.API.Services.SemanticEmbeddingHostedService>();
+}
 builder.Services.AddScoped<IApplicationDbContext>(provider =>
     provider.GetRequiredService<ActionPlanDbContext>());
 
@@ -80,7 +87,14 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IUserService, UserService>();
 
 // ✅ SignalR
-builder.Services.AddSignalR();
+// With several copies, SignalR needs a shared backplane so that a notification sent from one copy reaches users connected to another.
+// Off unless Redis__ConnectionString is set (single copy: nothing changes).
+var signalR = builder.Services.AddSignalR();
+var redisConnection = builder.Configuration["Redis:ConnectionString"];
+if (!string.IsNullOrWhiteSpace(redisConnection))
+{
+    signalR.AddStackExchangeRedis(redisConnection, options => options.Configuration.ChannelPrefix = StackExchange.Redis.RedisChannel.Literal("sigrc"));
+}
 builder.Services.AddScoped<IParetoService, ParetoService>();
 builder.Services.AddScoped<Coficab.ActionPlan.Application.Kpi.IClaimKpiReader, Coficab.ActionPlan.Infrastructure.Reads.ClaimKpiReader>();
 // ✅ OpenIddict validation with Development SSL Bypass

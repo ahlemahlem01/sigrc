@@ -121,6 +121,10 @@ services:
       Ollama__EmbeddingModel: ${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}
       # The semantic search backfill is only useful with an AI provider (Gemini key or Ollama).
       Semantic__BackfillEnabled: ${SEMANTIC_BACKFILL:-false}
+      # Horizontal scaling (off by default, see deploy/SCALING.md): only ONE copy of this API runs the background jobs, and several copies
+      # need Redis to share the SignalR notifications. With a single copy leave both at their defaults.
+      Scaling__RunBackgroundJobs: ${RUN_BACKGROUND_JOBS:-true}
+      Redis__ConnectionString: ${REDIS_URL:-}
     volumes:
       # Documents uploaded by the administrators (private folder): they must survive a rebuild of the container.
       - appdata:/app/App_Data
