@@ -25,6 +25,7 @@
     "cat__DefectType_COPPER_OXIDATION",
     "cat__DefectType_CUT_INSULATION",
     "cat__DefectType_Connecteur desserré",
+    "cat__DefectType_Contamination surface",
     "cat__DefectType_Coupure fil",
     "cat__DefectType_Dimension hors tolérance",
     "cat__DefectType_Débordement étain",
@@ -32,6 +33,7 @@
     "cat__DefectType_FOREIGN_MATTER",
     "cat__DefectType_INSULATION_BLISTER",
     "cat__DefectType_INSULATION_THICKNESS",
+    "cat__DefectType_Isolation endommagée",
     "cat__DefectType_LAY_LENGTH",
     "cat__DefectType_MARKING_DEFECT",
     "cat__DefectType_Manque de sertissage",
@@ -50,7 +52,7 @@
     "cat__Severity_LOW",
     "cat__Severity_MEDIUM"
   ],
-  "n_train_rows": 3103,
+  "n_train_rows": 3444,
   "defect_types": [
     "ADHESION_FAILURE",
     "CABLE_CRUSHED",
@@ -61,6 +63,7 @@
     "COPPER_OXIDATION",
     "CUT_INSULATION",
     "Connecteur desserré",
+    "Contamination surface",
     "Coupure fil",
     "Dimension hors tolérance",
     "Débordement étain",
@@ -68,6 +71,7 @@
     "FOREIGN_MATTER",
     "INSULATION_BLISTER",
     "INSULATION_THICKNESS",
+    "Isolation endommagée",
     "LAY_LENGTH",
     "MARKING_DEFECT",
     "Manque de sertissage",
@@ -89,27 +93,27 @@
     "MEDIUM"
   ],
   "trained_on": "reference dataset modelled on the production process",
-  "trained_at": "2026-10-27T21:08:42+00:00",
+  "trained_at": "2026-11-29T17:18:31+00:00",
   "validated": true,
   "validation_rule": "cross-validated AUC >= 0.6 and gain over claim-only model >= 0.01",
   "metrics": {
-    "trivial_accuracy": 0.705446342249436,
+    "trivial_accuracy": 0.7250290360046457,
     "claim_only_cv": {
-      "auc": 0.7194071686194986,
-      "auc_sd": 0.02287656723049376,
-      "brier": 0.18629522822715097,
-      "accuracy": 0.7107642460131941
+      "auc": 0.7559863671927536,
+      "auc_sd": 0.015866070264911037,
+      "brier": 0.17164256186457533,
+      "accuracy": 0.7259021542849429
     },
     "cv": {
-      "auc": 0.743208308912741,
-      "auc_sd": 0.024955359126816908,
-      "brier": 0.17792030255308894,
-      "accuracy": 0.725427640122591
+      "auc": 0.7814380846627813,
+      "auc_sd": 0.013430061590543633,
+      "brier": 0.16108338804444744,
+      "accuracy": 0.7531948265096028
     },
     "candidates_cv_auc": {
-      "LogisticRegression": 0.7408303917390688,
-      "GradientBoosting": 0.743208308912741
+      "LogisticRegression": 0.7753910014403634,
+      "GradientBoosting": 0.7814380846627813
     },
-    "time_split_auc": 0.769124007664933
+    "time_split_auc": 0.8061982901268615
   }
 }

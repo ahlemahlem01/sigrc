@@ -69,11 +69,19 @@ def centile_baseline(train: pd.DataFrame, test: pd.DataFrame) -> tuple[np.ndarra
     return np.array(p50), np.array(p80)
 
 
-def build_pipeline(alpha: float) -> Pipeline:
+MAX_ITER = 300             # upper bound of boosting rounds; early stopping picks the real number
+MIN_ITER = 30
+VALID_SHARE = 0.15         # the newest 15 % of the training period decide when to stop (never a random sample: no look into the future)
+
+
+L2_GRID = (0.0, 1.0, 10.0)  # strengths of the L2 penalty on the leaf values tried; the one with the lowest loss on the newest claims is kept
+
+
+def build_pipeline(alpha: float, max_iter: int = MAX_ITER, l2: float = 0.0) -> Pipeline:
     prep = ColumnTransformer(
         [("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), CAT_FEATURES),
          ("num", "passthrough", NUM_FEATURES)])
-    gb = HistGradientBoostingRegressor(loss="quantile", quantile=alpha, max_iter=300, learning_rate=0.05, max_depth=4, random_state=7)
+    gb = HistGradientBoostingRegressor(loss="quantile", quantile=alpha, max_iter=max_iter, l2_regularization=l2, learning_rate=0.05, max_depth=4, random_state=7)
     return Pipeline([("prep", prep), ("gb", gb)])
 
 
@@ -87,11 +95,30 @@ def mask_assignee(frame: pd.DataFrame, rate: float = ASSIGNEE_MASK_RATE, seed: i
     return out
 
 
+def best_iterations(frame: pd.DataFrame, alpha: float) -> tuple[int, float]:
+    """Early stopping and L2 regularization, both chosen with a validation by date: fit on the older part of `frame` (ordered by date),
+    score every boosting round and every L2 strength on its newest `VALID_SHARE`, keep the (rounds, L2) pair with the lowest pinball loss."""
+    cut = int(len(frame) * (1 - VALID_SHARE))
+    fit_part, valid = frame.iloc[:cut], frame.iloc[cut:]
+    cols = CAT_FEATURES + NUM_FEATURES
+    best = None
+    for l2 in L2_GRID:
+        pipe = build_pipeline(alpha, MAX_ITER, l2).fit(fit_part[cols], fit_part["days"].to_numpy())
+        xv = pipe.named_steps["prep"].transform(valid[cols])
+        losses = [pinball(valid["days"].to_numpy(), np.maximum(p, 0.0), alpha) for p in pipe.named_steps["gb"].staged_predict(xv)]
+        i = int(np.argmin(losses))
+        if best is None or losses[i] < best[0]:
+            best = (losses[i], max(MIN_ITER, i + 1), l2)
+    return best[1], best[2]
+
+
 def _fit_pair(frame: pd.DataFrame) -> tuple[Pipeline, Pipeline]:
     frame = mask_assignee(frame)
     x = frame[CAT_FEATURES + NUM_FEATURES]
-    m50 = build_pipeline(0.5).fit(x, frame["days"].to_numpy())
-    m80 = build_pipeline(0.8).fit(x, frame["days"].to_numpy())
+    (n50, l50), (n80, l80) = best_iterations(frame, 0.5), best_iterations(frame, 0.8)
+    m50 = build_pipeline(0.5, n50, l50).fit(x, frame["days"].to_numpy())
+    m80 = build_pipeline(0.8, n80, l80).fit(x, frame["days"].to_numpy())
+    m50.rounds_, m80.rounds_, m50.l2_, m80.l2_ = n50, n80, l50, l80
     return m50, m80
 
 
