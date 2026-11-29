@@ -88,7 +88,7 @@ public class QualityAssistantService : IQualityAssistantService
                 ["toolConfig"] = new
                 {
                     functionCallingConfig = round == 0 && AsksAboutClaims(message)
-                        ? new { mode = "ANY", allowedFunctionNames = new[] { "get_claims" } }
+                        ? new { mode = "ANY", allowedFunctionNames = (string[]?)new[] { "get_claims" } }
                         : new { mode = "AUTO", allowedFunctionNames = (string[]?)null }
                 },
                 ["generationConfig"] = new
