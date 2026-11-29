@@ -288,6 +288,30 @@
       }
     },
     {
+      "code": "COPPER_BENT",
+      "kind": "cable",
+      "fr": "Brins de cuivre tordus / pliés",
+      "en": "Bent / twisted copper strands",
+      "it": "Fili di rame piegati / attorcigliati",
+      "count": 0,
+      "difficulty": 0.0,
+      "lines": {
+        "WR": 1.0
+      }
+    },
+    {
+      "code": "CABLE_MISSING",
+      "kind": "cable",
+      "fr": "Conducteur / câble manquant",
+      "en": "Missing conductor / cable",
+      "it": "Conduttore / cavo mancante",
+      "count": 0,
+      "difficulty": 0.0,
+      "lines": {
+        "WR": 1.0
+      }
+    },
+    {
       "code": "Soudure défectueuse",
       "kind": "factory",
       "count": 96,

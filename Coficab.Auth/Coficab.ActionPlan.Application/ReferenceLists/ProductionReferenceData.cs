@@ -48,6 +48,8 @@ public static class ProductionReferenceData
         new Entry(ReferenceListKeys.DefectType, "LAY_LENGTH", "Pas de câblage non conforme"),
         new Entry(ReferenceListKeys.DefectType, "ADHESION_FAILURE", "Adhérence / pelabilité de l'isolant non conforme"),
         new Entry(ReferenceListKeys.DefectType, "CABLE_CRUSHED", "Câble écrasé / pincé"),
+        new Entry(ReferenceListKeys.DefectType, "COPPER_BENT", "Brins de cuivre tordus / pliés"),
+        new Entry(ReferenceListKeys.DefectType, "CABLE_MISSING", "Conducteur / câble manquant"),
 
         // Direct customers: wire-harness manufacturer sites
         new Entry(ReferenceListKeys.Client, "COFAT-MATEUR"),

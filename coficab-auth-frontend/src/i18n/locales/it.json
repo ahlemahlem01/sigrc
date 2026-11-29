@@ -5531,7 +5531,9 @@
     "SPOOL_LENGTH": "Lunghezza su bobina errata",
     "LAY_LENGTH": "Passo di cordatura non conforme",
     "ADHESION_FAILURE": "Aderenza / spelabilità dell'isolante non conforme",
-    "CABLE_CRUSHED": "Cavo schiacciato / pizzicato"
+    "CABLE_CRUSHED": "Cavo schiacciato / pizzicato",
+    "COPPER_BENT": "Fili di rame piegati / attorcigliati",
+    "CABLE_MISSING": "Conduttore / cavo mancante"
   },
   "decisionDialog": {
     "reason": "Motivo",

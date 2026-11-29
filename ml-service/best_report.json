@@ -2,19 +2,23 @@
   "base": "C:\\Users\\jkoom\\OneDrive\\Desktop\\SIGRC\\ml-service\\best.pt",
   "epochs": 22,
   "imgsz": 512,
-  "data": "dataset_merged (cable-defect v3 + cable-damage v1)",
-  "train_images": 770,
-  "test_images": 143,
-  "test_map50": 0.57,
-  "test_map50_95": 0.2767,
+  "data": "dataset_merged (cable-defect v3 + cable-damage v1 + cable-defect v2 + anomaly-detection-cable v4, re-split by original photo)",
+  "train_images": 966,
+  "test_images": 178,
+  "test_map50": 0.7125,
+  "test_map50_95": 0.3747,
   "per_class_map50": {
-    "foreign": 0.7716,
-    "hole": 0.4575,
-    "scratch": 0.3857,
-    "spot": 0.194,
-    "break": 0.6511,
-    "thunderbolt": 0.8462,
-    "defect": 0.6841
+    "foreign": 0.7126,
+    "hole": 0.4618,
+    "scratch": 0.4012,
+    "spot": 0.2044,
+    "break": 0.7142,
+    "thunderbolt": 0.8864,
+    "defect": 0.8308,
+    "bent-wires": 0.9231,
+    "cut-inner-insulation": 0.9521,
+    "cut-outer-insulation": 0.7564,
+    "missing-cable": 0.995
   },
-  "dataset": "Roboflow cable-defect v3 + cable-damage-detection v1 (both CC BY 4.0)"
+  "dataset": "Roboflow cable-defect v3 + cable-damage-detection v1 (both CC BY 4.0) + anomaly-detection-cable v4 (CC BY 4.0)"
 }

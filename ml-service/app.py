@@ -39,7 +39,7 @@ import numpy as np
 from fastapi import FastAPI, File, Header, HTTPException, UploadFile
 from PIL import Image, UnidentifiedImageError
 
-from cv_mapping import DEFAULT_MAP_PATH, line_context, load_catalog, load_class_map, pick_defect
+from cv_mapping import DEFAULT_MAP_PATH, _key, line_context, load_catalog, load_class_map, pick_defect
 from embeddings import SimilarIndex, similar_cases, weights_signature, yolo_embedder
 
 _TRAINED = Path(__file__).resolve().parent / "best.pt"  # written by train.py / auto_retrain.py
@@ -93,7 +93,7 @@ def _load_state() -> None:
     class_map = load_class_map(MAP_PATH)
     catalog = load_catalog()
     names = model.names.values() if isinstance(model.names, dict) else model.names
-    known = sorted({c for c in (n.strip().lower().replace(" ", "_") for n in names) if c in class_map})
+    known = sorted({_key(n) for n in names if _key(n) in class_map})
     index = _load_index(model, path)
     state.update(model=model, class_map=class_map, catalog=catalog, known_classes=known, model_path=path, index=index,
                  loaded_at=datetime.now(timezone.utc).isoformat(timespec="seconds"))

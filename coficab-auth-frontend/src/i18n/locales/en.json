@@ -5531,7 +5531,9 @@
     "SPOOL_LENGTH": "Incorrect length on spool",
     "LAY_LENGTH": "Lay length out of specification",
     "ADHESION_FAILURE": "Insulation adhesion / strippability out of specification",
-    "CABLE_CRUSHED": "Crushed / pinched cable"
+    "CABLE_CRUSHED": "Crushed / pinched cable",
+    "COPPER_BENT": "Bent / twisted copper strands",
+    "CABLE_MISSING": "Missing conductor / cable"
   },
   "decisionDialog": {
     "reason": "Reason",

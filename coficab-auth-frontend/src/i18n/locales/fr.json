@@ -5531,7 +5531,9 @@
     "SPOOL_LENGTH": "Longueur sur touret incorrecte",
     "LAY_LENGTH": "Pas de câblage non conforme",
     "ADHESION_FAILURE": "Adhérence / pelabilité de l'isolant non conforme",
-    "CABLE_CRUSHED": "Câble écrasé / pincé"
+    "CABLE_CRUSHED": "Câble écrasé / pincé",
+    "COPPER_BENT": "Brins de cuivre tordus / pliés",
+    "CABLE_MISSING": "Conducteur / câble manquant"
   },
   "decisionDialog": {
     "reason": "Motif",
