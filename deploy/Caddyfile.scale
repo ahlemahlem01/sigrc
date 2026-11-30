@@ -1,0 +1,51 @@
+# Variante du Caddyfile pour plusieurs copies de l'API des plans d'action (voir deploy/SCALING.md).
+# Les adresses « actionplan-web » et « actionplan-api » sont résolues par Docker : chaque copie reçoit une part des requêtes.
+
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}
+
+# Auth API: this address is also the token issuer.
+{$PUBLIC_HOST} {
+	import security_headers
+	reverse_proxy auth-api:5119
+}
+
+# Action Plan API (copies web + worker) and its SignalR hub (WebSockets, shared through Redis).
+{$PUBLIC_HOST}:8443 {
+	import security_headers
+	# Seules les copies « actionplan-web » servent les utilisateurs (le worker, actionplan-api, ne fait que les tâches de fond).
+	# Chaque copie est vue séparément (upstreams dynamiques : Docker donne plusieurs adresses au nom actionplan-web).
+	# SignalR : la négociation puis la connexion WebSocket doivent aller à la MÊME copie, sinon 404 : cookie « collé » sur /hubs
+	# uniquement ; Redis relie ensuite les messages entre copies.
+	@hub path /hubs/*
+	reverse_proxy @hub {
+		dynamic a {
+			name actionplan-web
+			port 5129
+			refresh 5s
+		}
+		lb_policy cookie
+	}
+	# Toutes les autres requêtes tournent entre les copies web.
+	reverse_proxy {
+		dynamic a {
+			name actionplan-web
+			port 5129
+			refresh 5s
+		}
+		lb_policy round_robin
+	}
+}
+
+# ML service (called directly by the browser).
+{$PUBLIC_HOST}:8444 {
+	import security_headers
+	reverse_proxy ml-service:8001
+}

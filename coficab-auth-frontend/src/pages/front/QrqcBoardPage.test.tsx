@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import axios from 'axios';
 import { MemoryRouter } from 'react-router-dom';
 import QrqcBoardPage from './QrqcBoardPage';
@@ -63,15 +63,16 @@ describe('QrqcBoardPage', () => {
   });
 
   it('keeps the last data and says it is offline when the network drops', async () => {
+    jest.useFakeTimers();
     serve(() => Promise.resolve({ data: board() }));
-    const { rerender } = render(<MemoryRouter><QrqcBoardPage /></MemoryRouter>);
+    render(<MemoryRouter><QrqcBoardPage /></MemoryRouter>);
     await screen.findByText(/Coupure sur gaine/);
 
     serve(() => Promise.reject(new Error('network')));
-    fireEvent.click(screen.getByText('qrqc.scope.all'));          // triggers a new load, which fails
-    rerender(<MemoryRouter><QrqcBoardPage /></MemoryRouter>);
+    await act(async () => { jest.advanceTimersByTime(31_000); });   // the 30 s refresh runs a new load, which fails
+    jest.useRealTimers();
 
-    await waitFor(() => expect(screen.getByText('qrqc.offline')).toBeTruthy());
+    await screen.findByText('qrqc.offline');
     expect(screen.getByText(/Coupure sur gaine/)).toBeTruthy();   // the board is not blanked
   });
 });

@@ -1,0 +1,75 @@
+# Plusieurs copies de l'API des plans d'action (montée en charge horizontale). Voir deploy/SCALING.md.
+#
+# À utiliser par-dessus les deux autres fichiers (serveur) :
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.azure.yml -f deploy/docker-compose.scale.yml up -d --build --scale actionplan-web=3
+#
+# Ce que ce fichier change :
+#   * actionplan-api ne partage plus le réseau de auth-api : il devient le « worker » (seul à lancer les tâches de fond) ;
+#   * actionplan-web : copies sans tâches de fond, nombre réglé par --scale (ou WEB_REPLICAS) ;
+#   * redis : relie les notifications en temps réel (SignalR) entre les copies ;
+#   * Caddy répartit les requêtes entre le worker et les copies web (deploy/Caddyfile.scale).
+#
+# ATTENTION : cette configuration n'a pas encore été testée de bout en bout (connexion d'un utilisateur à travers plusieurs copies).
+# À valider sur un environnement de recette avant la production. Les documents des employés (App_Data) sont dans un volume partagé.
+name: coficabauth
+
+x-actionplan-common: &actionplan-common
+  build:
+    context: ./Coficab.Auth
+    dockerfile: Dockerfile.actionplan
+  restart: unless-stopped
+  depends_on:
+    sqlserver:
+      condition: service_healthy
+    auth-api:
+      condition: service_started
+    redis:
+      condition: service_started
+  extra_hosts:
+    # Les copies valident les jetons auprès de l'adresse publique de l'émetteur : on la route vers cette machine (Caddy).
+    - "${PUBLIC_HOST:?}:host-gateway"
+    # Ollama tourne sur la machine hôte (option IA locale) : adresse auparavant fournie par le réseau de auth-api.
+    - "host.docker.internal:host-gateway"
+  volumes:
+    - appdata:/app/App_Data
+
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+
+  caddy:
+    volumes:
+      - ./deploy/Caddyfile.scale:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+    depends_on:
+      - auth-api
+      - actionplan-api
+
+  # Worker : seule copie qui lance les tâches de fond (migrations, rapports planifiés, résumés de notifications, ...).
+  actionplan-api:
+    <<: *actionplan-common
+    network_mode: !reset null
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Auth__Issuer: https://${PUBLIC_HOST}/
+      AuthApi__BaseUrl: http://auth-api:5119
+      Cors__AllowedOrigins: ${FRONTEND_URL}
+      Scaling__RunBackgroundJobs: "true"
+      Redis__ConnectionString: redis:6379
+
+  # Copies qui servent les utilisateurs : aucune tâche de fond.
+  actionplan-web:
+    <<: *actionplan-common
+    container_name: !reset null
+    network_mode: !reset null
+    deploy:
+      replicas: ${WEB_REPLICAS:-2}
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Auth__Issuer: https://${PUBLIC_HOST}/
+      AuthApi__BaseUrl: http://auth-api:5119
+      Cors__AllowedOrigins: ${FRONTEND_URL}
+      Scaling__RunBackgroundJobs: "false"
+      Redis__ConnectionString: redis:6379

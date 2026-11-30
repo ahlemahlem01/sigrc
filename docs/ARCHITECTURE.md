@@ -45,19 +45,21 @@ pip install -r requirements-cv.txt
 python -m uvicorn app:app --host 127.0.0.1 --port 5000
 ```
 
-**Modèle.** `best.pt` est YOLOv8n entraîné (`train.py`) sur trois jeux publics Roboflow (licence CC BY 4.0), téléchargés par `download_dataset.py`
+**Modèle.** `best.pt` est YOLOv8n entraîné (`train.py`) sur quatre jeux publics Roboflow (licence CC BY 4.0), téléchargés par `download_dataset.py`
 avec `ROBOFLOW_API_KEY` (jamais écrite dans un fichier) et fusionnés par `build_training_set.py` :
 1. *cable-defect v3* : 239 photos de câbles isolés (corps étranger, trou, rayure, tache) ;
 2. *cable-damage-detection v1* : 2 694 photos de **câbles d'acier torsadés** (brin cassé, brûlure d'arc) ;
-3. *cable-defect v2* : 610 photos de fils avec cosse, classes « défaut » (type non précisé) et « bon » (utilisées comme photos sans défaut).
-Le jeu 2 est échantillonné et le jeu 1 répété pour que les câbles isolés ne soient pas noyés ; les 143 photos de test ne servent jamais à l'entraînement.
-Évaluation (`best_report.json`, 143 photos de test) : mAP@50 = 0,57 ; foreign 0,77, hole 0,46, scratch 0,39, spot 0,19, break 0,65, thunderbolt 0,85, defect 0,68.
-Sur les 38 photos de câbles isolés, le code proposé est le bon 30 fois (25 avec le modèle précédent), faux 5 fois (10 avant), rien 3 fois.
+3. *cable-defect v2* : 610 photos de fils avec cosse, classes « défaut » (type non précisé) et « bon » (utilisées comme photos sans défaut) ;
+4. *anomaly-detection-cable v4* (`--dataset4`) : photos réalistes de câbles, 4 classes (`bent-wires`, `cut-inner-insulation`, `cut-outer-insulation`, `missing-cable`). Il y a peu de photos d'origine (14) : le découpage apprentissage / validation / test se fait **par photo d'origine** (photos 003 et 007 en test, 004 et 008 en validation) pour qu'une même photo ne se retrouve jamais des deux côtés.
+Le jeu 2 est échantillonné et le jeu 1 répété pour que les câbles isolés ne soient pas noyés ; les photos de test ne servent jamais à l'entraînement.
+Évaluation (`best_report.json`, 178 photos de test, 22 époques) : mAP@50 = 0,71 ; foreign 0,71, hole 0,46, scratch 0,40, spot 0,20, break 0,71, thunderbolt 0,89, defect 0,83, bent-wires 0,92, cut-inner 0,95, cut-outer 0,76, missing-cable 0,995.
+Sur les 48 photos de test des 4 nouvelles classes, le bon code est proposé 41 fois (bent-wires 7/12, cut-inner 12/12, cut-outer 11/12, missing-cable 11/12). Attention : ces 48 photos viennent de seulement 14 photos d'origine, le chiffre est donc optimiste.
+`train.py --keep-current` n'écrit qu'un rapport candidat (`best_report_candidate.json`) et laisse `best.pt` en place. Les anciens poids et rapports sont gardés (`best_avant_dataset4_*.pt`).
 C'est un modèle entraîné sur des images publiques, **non validé sur des photos Coficab** : les propositions sont à confirmer par l'opérateur.
 
 **Correspondance (`cv_class_map.json`).** `foreign` -> `FOREIGN_MATTER`, `hole` -> `CUT_INSULATION`, `scratch` -> `SCRATCH_INSULATION`,
 `spot` -> `COLOR_NON_CONFORMITY`, `break` -> `COPPER_BROKEN` (brin cassé), `thunderbolt` -> `COPPER_OXIDATION` (brins brûlés par un arc : code le plus
-proche, approximatif). La classe `defect` n'a aucun code : le service répond `{ "available": false, "anomalyDetected": true }` et le formulaire
+proche, approximatif), `cut-inner-insulation` / `cut-outer-insulation` -> `CUT_INSULATION`, `bent-wires` -> `COPPER_BENT`, `missing-cable` -> `CABLE_MISSING`. La classe `defect` n'a aucun code : le service répond `{ "available": false, "anomalyDetected": true }` et le formulaire
 invite l'opérateur à choisir le code lui-même. Les autres codes (dimensions, résistance, étincelage, atelier…) ne se voient pas sur ce type de photo :
 saisie manuelle.
 
@@ -71,9 +73,9 @@ dans `.env`. Mode démonstration éteint : `scripts/demo-cv.ps1 off`.
 
 ## Catalogue des défauts (source unique)
 
-`ml-service/defect_catalog.json` fixe les 26 types (21 défauts de câble stockés comme codes, 5 défauts d'atelier), le nombre exact de
-réclamations du jeu de référence (2 889 dont 318 d'atelier, 11 %), les libellés fr / en / it et les familles de lignes où chaque défaut
-se rencontre. `generate.py`, `to_sql.py` et `cv_mapping.py` le lisent ; des tests vérifient que la liste de référence de l'application
+`ml-service/defect_catalog.json` fixe les 28 types (23 défauts de câble stockés comme codes, 5 défauts d'atelier), les libellés fr / en / it
+et les familles de lignes où chaque défaut se rencontre. Deux codes ont été ajoutés avec le jeu v4 : `COPPER_BENT` (fils de cuivre pliés)
+et `CABLE_MISSING` (câble manquant), créés par `add_new_defect_codes.py` et par `ProductionReferenceData.cs`. `generate.py`, `to_sql.py` et `cv_mapping.py` le lisent ; des tests vérifient que la liste de référence de l'application
 (`ProductionReferenceData.cs`), les traductions et `defectLabel.ts` portent exactement les mêmes codes.
 Quatre codes ont été renommés (`COPPER_BLOOMING` -> `COPPER_BROKEN`, `SURFACE_SCRATCH` -> `SCRATCH_INSULATION`, `COLOR_MISMATCH` ->
 `COLOR_NON_CONFORMITY`, `SPOOL_DAMAGE` -> `SPOOL_DAMAGED`) : les anciens noms deviennent des alias, rien n'est réécrit.
@@ -106,8 +108,9 @@ réclamation corrigée par l'opérateur ──▶ export_corrections.py ──�
   (`holdout`) prend de la valeur avec le nombre de corrections.
 - **Mise en service.** `best.pt` est remplacé (l'ancien est conservé dans `backups/`), puis `POST /reload` recharge le modèle sans arrêter le service. Si le service ne peut pas
   charger les nouveaux poids, les anciens sont remis. `CV_RELOAD_TOKEN` (en-tête `X-Reload-Token`) protège cet appel si on le définit.
-- **Lancer.** `python auto_retrain.py` (ou `--dry-run` pour tout mesurer sans rien remplacer). À planifier par exemple chaque mois, ou quand `dataset_auto/` contient 100 corrections validées.
-- **Réserve.** Les corrections ne passent pas encore par une validation de l'ingénieur qualité avant d'entrer dans l'entraînement : une correction faite trop vite devient un exemple.
+- **Lancer.** `python auto_retrain.py` (ou `--dry-run` pour tout mesurer sans rien remplacer).
+- **Déclenchement automatique.** `retrain_if_due.py` est lancé par une tâche planifiée (`scripts/schedule-retrain.ps1 on` : chaque dimanche à 02:00). Il compte les photos validées par l'ingénieur qualité et ne démarre `auto_retrain.py` que s'il y a au moins 20 nouvelles photos validées et 7 jours depuis le dernier réentraînement (premier passage : 10 photos). Il ne démarre pas non plus s'il reste moins de 3 Go de disque ou si un réentraînement tourne déjà. Chaque contrôle est écrit dans `logs/retrain_history.log` ; l'état est dans `logs/retrain_state.json`. Les garde-fous de la décision (strictement meilleur, aucune classe qui s'effondre) sont ceux de `auto_retrain.py` : l'automatisation ne les contourne pas.
+- **Validation par l'ingénieur qualité.** Seules les photos validées par l'ingénieur qualité entrent dans l'entraînement (écran de revue : validées, rejetées, en attente ; l'ingénieur peut corriger le code retenu).
 
 ## Recherche de cas similaires par l'image (CBIR)
 
@@ -119,7 +122,18 @@ Quand le modèle n'est pas sûr (confiance < 0,70) ou ne reconnaît rien, le ser
 - **Contrat** : `[{ id_reclamation, photo_url (petite image intégrée), code_defaut, libelle_defaut, score_similarite (0-100), source ("claim" | "reference"), reference, severite }]` ; le service .NET le relaie tel quel ; la recherche ne fait jamais échouer la proposition (index absent ou illisible = réponse d'avant).
 - **Interface** : galerie « Cas similaires » sous la photo ; un clic reprend le code défaut (et la gravité d'une réclamation passée), ajoute « Cas similaire : REC-… » à la description et ne copie ni lot, ni client, ni dates. Sous 50 % de ressemblance, l'interface prévient que les exemples sont indicatifs.
 
+## Modèles de recommandation et de délai (service ML, port 8002 sur le poste)
+
+- **Recommandation** (`retrain.py`) : GradientBoosting (nombre d'arbres choisi par **arrêt précoce avec validation par date**, `staged_predict`) et régression logistique avec grille de régularisation L1 / L2. Mesure actuelle sur le jeu de référence enrichi : AUC ≈ 0,78 (≈ 0,76 avec la seule réclamation, sans l'employé). Seuil d'activation : 200 lignes.
+- **Délai de résolution** (`delay_logic.py`, `train_delay.py`) : régression par quantiles (p50 / p80), arrêt précoce par date et pénalité L2 choisis sur la période la plus récente. Gain mesuré sur la perte quantile : environ 5 % pour un employé connu, 2 % sinon (intervalle à 95 % au-dessus de 0). Seuil : 300 réclamations clôturées.
+- **Candidats à la recommandation** : seuls les employés (rôle `user`) sont proposés ; les administrateurs et super-administrateurs assignent mais ne sont jamais candidats (`recommendCandidates.ts`).
+- Les anciens modèles sont gardés (`artifacts_avant_*`) ; rien n'est écrasé sans copie.
+
+## Montée en charge
+
+L'API des plans accepte plusieurs copies : `Scaling__RunBackgroundJobs` (variable `RUN_BACKGROUND_JOBS`) limite les 6 tâches de fond à une seule copie, et `Redis__ConnectionString` active le relais SignalR entre copies. `deploy/docker-compose.scale.yml` et `deploy/Caddyfile.scale` décrivent la répartition de charge (affinité par cookie sur `/hubs`). Testé en local avec `scripts/test-scale.py` ; la topologie multi-copies en production et un test de charge restent à faire (voir `deploy/SCALING.md`).
+
 ## Limites à annoncer
 
-- Le modèle d'image n'a vu que 160 images publiques de 4 types de défaut : il est faible sur les trous et les taches, et inconnu sur des photos Coficab.
-- Les données de l'application viennent en grande partie d'un jeu de référence généré (voir `ml-service/reference-dataset/`) : la performance réelle du modèle de recommandation est inconnue tant qu'il n'est pas réentraîné sur l'historique réel (`retrain.py`).
+- Le modèle d'image est entraîné sur des images publiques, dont 14 photos d'origine pour les 4 classes les plus récentes : il reste faible sur les trous et les taches (AP@50 0,46 et 0,20), et inconnu sur des photos Coficab.
+- Les données de l'application sont en grande partie un jeu de référence généré (voir `ml-service/reference-dataset/`), complété par 48 réclamations de test du modèle d'image (« dossier de test CV ») : la performance réelle des modèles de recommandation et de délai est inconnue tant qu'ils ne sont pas réentraînés sur l'historique réel de Coficab (`retrain.py`, `train_delay.py`).

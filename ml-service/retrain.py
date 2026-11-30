@@ -32,7 +32,7 @@ from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import GradientBoostingClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score, brier_score_loss, roc_auc_score
+from sklearn.metrics import accuracy_score, brier_score_loss, log_loss, roc_auc_score
 from sklearn.model_selection import RepeatedStratifiedKFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
@@ -108,11 +108,57 @@ def make_preprocessor(cat: list[str], num: list[str]) -> ColumnTransformer:
     return ColumnTransformer(parts, remainder="drop")
 
 
+N_TREES = 120               # replaced by the early-stopping choice in `train_and_save`
+MAX_TREES = 300             # upper bound of boosting rounds for the early-stopping search
+MIN_TREES = 30
+VALID_SHARE = 0.15          # newest 15 % of the rows (they come ordered by time) decide when to stop: never a random sample
+
+
+def make_gb(n: int | None = None) -> GradientBoostingClassifier:
+    return GradientBoostingClassifier(n_estimators=N_TREES if n is None else n, max_depth=2, learning_rate=0.05, subsample=0.8, random_state=0)
+
+
+LOGREG = {"penalty": "l2", "C": 0.5}      # replaced by the validation-by-date choice in `train_and_save`
+LOGREG_GRID = [{"penalty": p, "C": c} for p in ("l2", "l1") for c in (0.1, 0.5, 1.0)]
+
+
+def make_logreg() -> LogisticRegression:
+    return LogisticRegression(max_iter=2000, solver="liblinear", **LOGREG)
+
+
 MODELS = {
-    "LogisticRegression": lambda: LogisticRegression(max_iter=2000, C=0.5),
-    "GradientBoosting": lambda: GradientBoostingClassifier(
-        n_estimators=120, max_depth=2, learning_rate=0.05, subsample=0.8, random_state=0),
+    "LogisticRegression": lambda: make_logreg(),
+    "GradientBoosting": lambda: make_gb(),
 }
+
+
+def choose_logreg(X: pd.DataFrame, y: pd.Series, cat: list[str], num: list[str]) -> dict:
+    """L1 or L2 penalty and its strength, chosen on the newest rows (validation by date); L1 can drop useless variables."""
+    cut = int(len(X) * (1 - VALID_SHARE))
+    if cut < 20 or y.iloc[:cut].nunique() < 2 or y.iloc[cut:].nunique() < 2:
+        return dict(LOGREG)
+    pre = make_preprocessor(cat, num)
+    xf, xv = pre.fit_transform(X.iloc[:cut][cat + num]), None
+    xv = pre.transform(X.iloc[cut:][cat + num])
+    best = None
+    for params in LOGREG_GRID:
+        m = LogisticRegression(max_iter=2000, solver="liblinear", **params).fit(xf, y.iloc[:cut])
+        loss = log_loss(y.iloc[cut:], m.predict_proba(xv)[:, 1], labels=[0, 1])
+        if best is None or loss < best[0]:
+            best = (loss, params)
+    return dict(best[1])
+
+
+def choose_n_trees(X: pd.DataFrame, y: pd.Series, cat: list[str], num: list[str]) -> int:
+    """Early stopping with a validation by date: fit on the older rows, score every boosting round on the newest ones, keep the best round."""
+    cut = int(len(X) * (1 - VALID_SHARE))
+    if cut < 20 or y.iloc[:cut].nunique() < 2 or y.iloc[cut:].nunique() < 2:
+        return N_TREES
+    pre = make_preprocessor(cat, num)
+    model = make_gb(MAX_TREES).fit(pre.fit_transform(X.iloc[:cut][cat + num]), y.iloc[:cut])
+    xv = pre.transform(X.iloc[cut:][cat + num])
+    losses = [log_loss(y.iloc[cut:], p[:, 1], labels=[0, 1]) for p in model.staged_predict_proba(xv)]
+    return max(MIN_TREES, int(np.argmin(losses)) + 1)
 
 
 def cross_validate(X: pd.DataFrame, y: pd.Series, cat: list[str], num: list[str], make_model, seed: int = 1) -> dict:
@@ -139,6 +185,11 @@ def time_split_auc(X: pd.DataFrame, y: pd.Series, cat: list[str], num: list[str]
 
 
 def train_and_save(X: pd.DataFrame, y: pd.Series, source: str) -> dict:
+    global N_TREES, LOGREG
+    LOGREG = choose_logreg(X, y, CAT, NUM)
+    print(f"[regularization] logistic regression: {LOGREG['penalty'].upper()} penalty, C={LOGREG['C']} (validation on the newest {int(VALID_SHARE * 100)} % of the rows)")
+    N_TREES = choose_n_trees(X, y, CAT, NUM)
+    print(f"[early stopping] {N_TREES} boosting rounds kept (validation on the newest {int(VALID_SHARE * 100)} % of the rows)")
     baseline = float(max(y.mean(), 1 - y.mean()))
     claim_only = cross_validate(X, y, CAT, NUM_CLAIM, MODELS["LogisticRegression"])
     candidates = {name: cross_validate(X, y, CAT, NUM, mk) for name, mk in MODELS.items()}

@@ -1,0 +1,70 @@
+{
+  "validated": true,
+  "label": "Modèle validé",
+  "trainRows": 10072,
+  "testRows": 2518,
+  "trainPeriod": [
+    "2023-01-23",
+    "2026-03-26"
+  ],
+  "testPeriod": [
+    "2026-03-26",
+    "2026-11-17"
+  ],
+  "baseline": {
+    "pinball50": 2.825,
+    "pinball80": 2.44,
+    "coverage80": 0.783
+  },
+  "modelAssigneeKnown": {
+    "pinball50": 2.695,
+    "pinball80": 2.309,
+    "coverage80": 0.801
+  },
+  "modelAssigneeUnknown": {
+    "pinball50": 2.777,
+    "pinball80": 2.387,
+    "coverage80": 0.801
+  },
+  "gainPct": {
+    "assigneeKnown": {
+      "pinball50": 4.6,
+      "pinball80": 5.4
+    },
+    "assigneeUnknown": {
+      "pinball50": 1.7,
+      "pinball80": 2.2
+    }
+  },
+  "p80GainCi95": {
+    "assigneeKnown": [
+      0.082,
+      0.189
+    ],
+    "assigneeUnknown": [
+      0.006,
+      0.099
+    ]
+  },
+  "checks": {
+    "p80GainCiAboveZero_assigneeKnown": true,
+    "p80GainCiAboveZero_assigneeUnknown": true,
+    "p50BeatsBaseline_both": true,
+    "p80CoverageCalibrated_both": true
+  },
+  "features": [
+    "defect",
+    "severity",
+    "client",
+    "line",
+    "shift",
+    "assignee",
+    "internal",
+    "month",
+    "produced",
+    "defective",
+    "rate"
+  ],
+  "note": "Les données d'entraînement sont en grande partie des données de référence : ces chiffres montrent la méthode, pas la performance réelle chez Coficab.",
+  "finalTrainRows": 12590
+}

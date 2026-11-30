@@ -3,11 +3,12 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { adminEmployeeService } from '../../services/adminEmployeeService';
 import { employeeService } from '../../services/employeeService';
-import { getUsersForAssignment } from '../../services/actionPlanService';
 import { getAlertClaims } from '../../services/alertService';
 import { qualityAnalysisService, StartAnalysisRequestDto } from '../../services/qualityAnalysisService';
 import { Claim, UpdateClaimCommand } from '../../types/qualityAnalysis';
 import { matchesStatusFilter, resolveClaimStatus } from '../../utils/Claimutils';
+import { isClosedClaim, isOpenClaim, isRejectedClaim, isValidatedClaim } from '../../utils/claimPhase';
+import { useAssignableUsers } from './useAssignableUsers';
 import i18n from '../../i18n';
 import {
   ClaimDateSort,
@@ -16,7 +17,6 @@ import {
   sortClaimsByDate,
 } from '../../utils/claimDateSort';
 import { isAdminUser } from '../../utils/roles';
-import type { AssignableUserOption } from './ClaimEditModal';
 
 /**
  * Owns every piece of state, data-fetching, and business logic behind the
@@ -96,7 +96,6 @@ export const useClaimsDirectory = (accessToken: string | null) => {
   const [error, setError] = useState<string | null>(null);
 
   const [userNameMap, setUserNameMap] = useState<Record<string, string>>({});
-  const [assignableUsers, setAssignableUsers] = useState<AssignableUserOption[]>([]);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [semanticClaimIds, setSemanticClaimIds] = useState<string[] | null>(null);
@@ -369,70 +368,11 @@ export const useClaimsDirectory = (accessToken: string | null) => {
     };
   }, [searchTerm, accessToken]);
 
-  useEffect(() => {
-    if (!accessToken || !canAssign) {
-      setAssignableUsers([]);
-      return;
-    }
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await getUsersForAssignment(accessToken);
-        const raw = Array.isArray(res.data) ? res.data : (res.data?.$values ?? res.data?.items ?? []);
-        if (cancelled) return;
-        setAssignableUsers(
-          (raw as any[]).map((u) => {
-            const id = String(u.id ?? u.userId ?? '');
-            const label =
-              u.fullName ||
-              [u.firstName, u.lastName].filter(Boolean).join(' ').trim() ||
-              u.email ||
-              id;
-            return {
-              id,
-              label,
-              email: u.email ? String(u.email) : undefined,
-              department: u.department ?? u.Department ?? undefined,
-              departmentId: u.departmentId
-                ? String(u.departmentId)
-                : u.DepartmentId
-                  ? String(u.DepartmentId)
-                  : undefined,
-            };
-          }).filter((u) => u.id)
-        );
-      } catch {
-        if (!cancelled) setAssignableUsers([]);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [accessToken, canAssign]);
+  const assignableUsers = useAssignableUsers(accessToken, canAssign);
 
   const submittedClaims = useMemo(
     () => claims.filter((claim) => resolveClaimStatus(claim) !== 'DRAFT'),
     [claims]
-  );
-
-  const isValidatedClaim = useCallback((claim: Claim) => {
-    return resolveClaimStatus(claim) === 'VALIDATED';
-  }, []);
-
-  const isRejectedClaim = useCallback((claim: Claim) => {
-    return resolveClaimStatus(claim) === 'REJECTED';
-  }, []);
-
-  const isClosedClaim = useCallback((claim: Claim) => {
-    const resolved = resolveClaimStatus(claim);
-    return resolved === 'CLOTUREE' || resolved === 'CLOSED';
-  }, []);
-
-  const isOpenClaim = useCallback(
-    (claim: Claim) => {
-      const s = resolveClaimStatus(claim);
-      if (s === 'DRAFT') return false;
-      return !isValidatedClaim(claim) && !isClosedClaim(claim) && !isRejectedClaim(claim);
-    },
-    [isClosedClaim, isRejectedClaim, isValidatedClaim]
   );
 
   const phaseSourceClaims = useMemo(() => {
@@ -474,22 +414,22 @@ export const useClaimsDirectory = (accessToken: string | null) => {
 
   const mineOpenCount = useMemo(
     () => ownershipFilteredClaims.filter(isOpenClaim).length,
-    [ownershipFilteredClaims, isOpenClaim]
+    [ownershipFilteredClaims]
   );
 
   const mineValidatedCount = useMemo(
     () => ownershipFilteredClaims.filter(isValidatedClaim).length,
-    [ownershipFilteredClaims, isValidatedClaim]
+    [ownershipFilteredClaims]
   );
 
   const mineClosedCount = useMemo(
     () => ownershipFilteredClaims.filter(isClosedClaim).length,
-    [ownershipFilteredClaims, isClosedClaim]
+    [ownershipFilteredClaims]
   );
 
   const mineRejectedCount = useMemo(
     () => ownershipFilteredClaims.filter(isRejectedClaim).length,
-    [ownershipFilteredClaims, isRejectedClaim]
+    [ownershipFilteredClaims]
   );
 
   const mineAllCount = useMemo(
@@ -527,10 +467,6 @@ export const useClaimsDirectory = (accessToken: string | null) => {
     statusFilter,
     phaseView,
     ownershipFilteredClaims,
-    isClosedClaim,
-    isOpenClaim,
-    isRejectedClaim,
-    isValidatedClaim,
   ]);
 
   const filteredClaims = useMemo(() => {

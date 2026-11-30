@@ -1,0 +1,7 @@
+Jeu de test pour le modèle d'image (données générées, pas de l'historique Coficab).
+- import-historique-cv-test.xlsx : 48 réclamations au format de l'import d'historique (« dossier de test CV »).
+- photos/ : une photo par réclamation (nom = référence), à joindre dans le formulaire de nouvelle réclamation pour tester la détection.
+- correspondance.csv : classe et code de défaut attendus pour chaque photo.
+Photos : extraites du jeu Roboflow « anomaly-detection-cable » (fernandokendy, licence CC BY 4.0,
+https://universe.roboflow.com/fernandokendy/anomaly-detection-cable), photos d'origine 003, 004, 007 et 008, absentes de l'entraînement.
+Régénérer : python make_cv_test_import.py (dossier ml-service, après avoir extrait le jeu dans dataset4/).

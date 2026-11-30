@@ -41,6 +41,12 @@ jobs:
         env:
           CI: true
 
+      # Informational: reports known vulnerabilities of the dependencies (most come from the build tooling of react-scripts).
+      # It does not fail the build; read the log and update the packages concerned.
+      - name: Dependency audit (informational)
+        run: npm audit --audit-level=high
+        continue-on-error: true
+
   backend-tests:
     name: Backend unit + integration (xUnit)
     runs-on: ubuntu-latest
@@ -109,13 +115,19 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install pytest httpx
 
       - name: Build test model artifacts
         run: python build_test_model.py
 
       - name: Run pytest
         run: pytest -q tests
+
+      # Informational: versions are pinned in requirements.txt; this lists known vulnerabilities of those exact versions.
+      - name: Dependency audit (informational)
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt --no-deps
+        continue-on-error: true
 
   docker-stack:
     name: Docker stack on SQL Server

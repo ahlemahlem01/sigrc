@@ -771,6 +771,78 @@
    ],
    "action": "Régler la pression des galets et contrôler l'ovalité en fin de ligne",
    "note": "Analyse en cours : pression des galets et ovalité sur {line}."
+  },
+  "COPPER_BENT": {
+   "scenarios": [
+    [
+     "Brins tordus à {zone}, {line}",
+     "Brins de cuivre tordus ou pliés relevés sur {zone}, visibles sur la coupe du câble. Ligne {line}, lot {lot}, client {client}."
+    ],
+    [
+     "Brins pliés en sortie de {line}",
+     "Brins déformés à la coupe, torsion irrégulière du toron. Lot {lot}, client {client}."
+    ]
+   ],
+   "causes": [
+    [
+     "Machine",
+     "Tension de bobinage ou de câblage mal réglée sur la ligne",
+     true
+    ],
+    [
+     "Machine",
+     "Guide ou filière usé qui déforme les brins",
+     true
+    ],
+    [
+     "Method",
+     "Réglage du pas de câblage non vérifié au changement de bobine",
+     false
+    ],
+    [
+     "Material",
+     "Brins trop souples sur la bobine d'origine",
+     false
+    ]
+   ],
+   "action": "Contrôler la tension et le pas de câblage, remplacer le guide ou la filière usés avant de relancer la ligne",
+   "note": "Analyse en cours : tension de câblage et état des guides sur {line}."
+  },
+  "CABLE_MISSING": {
+   "scenarios": [
+    [
+     "Conducteur manquant à {zone}, {line}",
+     "Un conducteur est absent de la coupe du câble relevée sur {zone}. Ligne {line}, lot {lot}, client {client}."
+    ],
+    [
+     "Câble incomplet détecté sur {line}",
+     "Câble multiconducteur livré avec un conducteur en moins par rapport à la spécification. Lot {lot}, client {client}."
+    ]
+   ],
+   "causes": [
+    [
+     "Machine",
+     "Rupture d'un conducteur non détectée sur la ligne de câblage",
+     true
+    ],
+    [
+     "Method",
+     "Comptage des conducteurs non vérifié au démarrage de l'ordre",
+     true
+    ],
+    [
+     "Manpower",
+     "Bobine de conducteur non chargée par l'opérateur",
+     false
+    ],
+    [
+     "Measurement",
+     "Contrôle visuel de la coupe absent en fin de ligne",
+     false
+    ]
+   ],
+   "action": "Vérifier la présence de tous les conducteurs au démarrage et ajouter un contrôle de la coupe en fin de ligne",
+   "note": "Analyse en cours : présence des conducteurs et contrôle de la coupe sur {line}."
   }
  }
 }

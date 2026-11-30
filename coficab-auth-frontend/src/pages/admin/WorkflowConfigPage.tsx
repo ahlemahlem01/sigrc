@@ -126,7 +126,7 @@ const WorkflowConfigPage: React.FC = () => {
   const activeStatuses = (config?.statuses ?? []).filter((s) => s.isActive);
 
   return (
-    <div className="pb-6 max-w-5xl">
+    <div className="pb-6">
       <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
         <div>
           <div className="text-[10px] font-bold uppercase tracking-[1.4px] mb-1" style={{ color: NAVY }}>

@@ -43,6 +43,8 @@ def main() -> None:
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--base", default=None, help="starting weights (default yolov8n.pt, or the current best.pt with --merged)")
     ap.add_argument("--merged", action="store_true", help="train on dataset_merged/ (build_training_set.py) instead of dataset/")
+    ap.add_argument("--keep-current", action="store_true", help="do NOT replace best.pt / best_report.json: the result goes to runs/<name>/weights/best.pt and best_report_candidate.json, to be compared first")
+    ap.add_argument("--dataset4", action="store_true", help="the merged set contains dataset4 (11 classes); recorded in the report")
     args = ap.parse_args()
     if args.base is None:
         args.base = str(HERE / "best.pt") if args.merged else "yolov8n.pt"
@@ -56,10 +58,11 @@ def main() -> None:
                 project=str(HERE / "runs"), name=run_name, exist_ok=True, seed=7, verbose=False, plots=False)
 
     best = HERE / "runs" / run_name / "weights" / "best.pt"
-    shutil.copyfile(best, HERE / "best.pt")
+    if not args.keep_current:
+        shutil.copyfile(best, HERE / "best.pt")
 
     # evaluation on the images the model never saw during training
-    metrics = YOLO(str(HERE / "best.pt")).val(data=str(data), split="test", imgsz=args.imgsz, verbose=False)
+    metrics = YOLO(str(best if args.keep_current else HERE / "best.pt")).val(data=str(data), split="test", imgsz=args.imgsz, verbose=False)
     report = {
         "base": args.base, "epochs": args.epochs, "imgsz": args.imgsz,
         "data": "dataset_merged (cable-defect v3 + cable-damage v1)" if args.merged else "dataset (cable-defect v3)",
@@ -69,7 +72,10 @@ def main() -> None:
         "per_class_map50": {n: round(float(v), 4) for n, v in zip(metrics.names.values(), metrics.box.ap50)},
         "dataset": "Roboflow cable-defect v3 + cable-damage-detection v1 (both CC BY 4.0)" if args.merged else "Roboflow cable-defect v3 (CC BY 4.0)",
     }
-    (HERE / "best_report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    if args.dataset4:
+        report["data"] = "dataset_merged (cable-defect v3 + cable-damage v1 + cable-defect v2 + anomaly-detection-cable v4, re-split by original photo)"
+        report["dataset"] += " + anomaly-detection-cable v4 (CC BY 4.0)"
+    (HERE / ("best_report_candidate.json" if args.keep_current else "best_report.json")).write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(report, indent=2, ensure_ascii=False))
 
 
