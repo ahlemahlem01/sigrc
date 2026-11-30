@@ -18,9 +18,11 @@
     "num__AllocDays",
     "cat__DefectType_ADHESION_FAILURE",
     "cat__DefectType_CABLE_CRUSHED",
+    "cat__DefectType_CABLE_MISSING",
     "cat__DefectType_COLOR_NON_CONFORMITY",
     "cat__DefectType_CONDUCTOR_DIAMETER",
     "cat__DefectType_CONDUCTOR_RESISTANCE",
+    "cat__DefectType_COPPER_BENT",
     "cat__DefectType_COPPER_BROKEN",
     "cat__DefectType_COPPER_OXIDATION",
     "cat__DefectType_CUT_INSULATION",
@@ -52,13 +54,15 @@
     "cat__Severity_LOW",
     "cat__Severity_MEDIUM"
   ],
-  "n_train_rows": 3444,
+  "n_train_rows": 3492,
   "defect_types": [
     "ADHESION_FAILURE",
     "CABLE_CRUSHED",
+    "CABLE_MISSING",
     "COLOR_NON_CONFORMITY",
     "CONDUCTOR_DIAMETER",
     "CONDUCTOR_RESISTANCE",
+    "COPPER_BENT",
     "COPPER_BROKEN",
     "COPPER_OXIDATION",
     "CUT_INSULATION",
@@ -93,27 +97,27 @@
     "MEDIUM"
   ],
   "trained_on": "reference dataset modelled on the production process",
-  "trained_at": "2026-11-29T17:18:31+00:00",
+  "trained_at": "2026-11-29T23:55:40+00:00",
   "validated": true,
   "validation_rule": "cross-validated AUC >= 0.6 and gain over claim-only model >= 0.01",
   "metrics": {
-    "trivial_accuracy": 0.7250290360046457,
+    "trivial_accuracy": 0.7259450171821306,
     "claim_only_cv": {
-      "auc": 0.7559863671927536,
-      "auc_sd": 0.015866070264911037,
-      "brier": 0.17164256186457533,
-      "accuracy": 0.7259021542849429
+      "auc": 0.7568012458005032,
+      "auc_sd": 0.018208384777511768,
+      "brier": 0.17110424324133497,
+      "accuracy": 0.7265899709367865
     },
     "cv": {
-      "auc": 0.7814380846627813,
-      "auc_sd": 0.013430061590543633,
-      "brier": 0.16108338804444744,
-      "accuracy": 0.7531948265096028
+      "auc": 0.7818771667101246,
+      "auc_sd": 0.016710019317020316,
+      "brier": 0.1607097257910757,
+      "accuracy": 0.7557974757225836
     },
     "candidates_cv_auc": {
-      "LogisticRegression": 0.7753910014403634,
-      "GradientBoosting": 0.7814380846627813
+      "LogisticRegression": 0.7755897313268688,
+      "GradientBoosting": 0.7818771667101246
     },
-    "time_split_auc": 0.8061982901268615
+    "time_split_auc": 0.8044696125646924
   }
 }

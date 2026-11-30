@@ -17,33 +17,33 @@
     "coverage80": 0.784
   },
   "modelAssigneeKnown": {
-    "pinball50": 2.689,
-    "pinball80": 2.311,
+    "pinball50": 2.685,
+    "pinball80": 2.313,
     "coverage80": 0.798
   },
   "modelAssigneeUnknown": {
-    "pinball50": 2.766,
-    "pinball80": 2.394,
-    "coverage80": 0.796
+    "pinball50": 2.767,
+    "pinball80": 2.392,
+    "coverage80": 0.797
   },
   "gainPct": {
     "assigneeKnown": {
-      "pinball50": 4.7,
-      "pinball80": 5.5
+      "pinball50": 4.9,
+      "pinball80": 5.4
     },
     "assigneeUnknown": {
       "pinball50": 2.0,
-      "pinball80": 2.1
+      "pinball80": 2.2
     }
   },
   "p80GainCi95": {
     "assigneeKnown": [
-      0.086,
-      0.185
+      0.082,
+      0.183
     ],
     "assigneeUnknown": [
-      0.013,
-      0.094
+      0.014,
+      0.096
     ]
   },
   "checks": {
