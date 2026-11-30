@@ -1,7 +1,10 @@
 # Image service (app.py), run on the workstation, not in the Docker image of the recommendation service
 # (PyTorch is large). Install with:  pip install -r requirements-cv.txt
-ultralytics
-fastapi
-uvicorn
-python-multipart
-pillow
+# Versions pinned to the ones running in the Docker image (Dockerfile.cv installs torch / torchvision first, CPU build).
+ultralytics==8.4.222
+fastapi==0.165.0
+uvicorn==0.55.0
+python-multipart==0.0.34
+pillow==13.0.0
+numpy==2.5.4
+requests==2.34.2

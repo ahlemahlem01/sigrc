@@ -1,3 +1,5 @@
+# Versions figées : ce sont celles qui tournent dans l'image Docker et que la CI a validées. Pour mettre à jour : changer une version à la fois,
+# lancer `pytest tests` puis reconstruire l'image (docker compose build ml-service) avant de valider.
 scikit-learn==1.9.0
 pandas==3.0.5
 numpy==2.5.3
@@ -6,10 +8,11 @@ matplotlib==3.11.1
 seaborn==0.13.2
 jupyter==1.1.1
 ipykernel==7.3.0
-joblib
-fastapi
-uvicorn[standard]
-pydantic
-pytest
-httpx
-python-multipart
+joblib==1.6.0
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+pydantic==2.14.4
+pytest==9.2.0
+httpx==0.29.0
+PyYAML==6.0.4
+python-multipart==0.0.34

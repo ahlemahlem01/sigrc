@@ -212,7 +212,7 @@ cd coficab-auth-frontend && npm test -- --watchAll=false
 ```
 
 La CI GitHub (`.github/workflows/ci.yml`) exécute : build et tests du frontend, build et tests du backend avec contrôle des migrations,
-tests du service ML, pile Docker complète sur une base vide. Elle ne déploie rien. Le frontend est déployé par Vercel à chaque
+tests du service ML, pile Docker complète sur une base vide. Elle ne déploie rien. Les dépendances Python (`ml-service/requirements.txt`, `requirements-cv.txt`, `Dockerfile.cv`) sont **figées** aux versions validées ; un audit de sécurité des paquets (npm et pip) tourne à chaque push, à titre informatif (il n'échoue pas la CI : lire le journal et mettre à jour les paquets concernés, une version à la fois). Le frontend est déployé par Vercel à chaque
 push sur `main` ; les API, le service ML et la base tournent avec `docker compose` sur le serveur.
 Avant chaque évolution, suivre `docs/NON_REGRESSION.md`.
 
