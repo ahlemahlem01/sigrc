@@ -82,7 +82,7 @@ Les données de test de l'application n'ont aucun lien entre l'employé et la po
 
 ## Documentation
 
-`docs/ARCHITECTURE.md` (parcours d'une réclamation, de la saisie mobile au rapport 8D, démonstration du service d'image), `docs/BILAN_TECHNIQUE.md` (tests, base, points à annoncer) et `docs/NON_REGRESSION.md` (contrôles avant chaque évolution).
+`docs/GUIDE_COMPREHENSION_ET_MAINTENANCE.md` (**à lire en premier** : comprendre et exploiter SIGRC, sauvegardes, mises à jour, modèles d'IA, dépannage), `docs/ARCHITECTURE.md` (parcours d'une réclamation, de la saisie mobile au rapport 8D, démonstration du service d'image), `docs/BILAN_TECHNIQUE.md` (tests, base, points à annoncer) et `docs/NON_REGRESSION.md` (contrôles avant chaque évolution). Montée en charge : `deploy/SCALING.md`. Démonstration : `docs/demonstration/` (réclamations de test avec les textes 8D à copier-coller).
 
 ## Tests
 
