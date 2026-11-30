@@ -40,6 +40,7 @@ import { CameraCaptureModal } from '../../components/CameraCaptureModal';
 import { ClaimCreationSheet } from '../../components/ClaimCreationSheet';
 import { applySimilarCase, SimilarCase } from '../../utils/similarCase';
 import SimilarValueHint from '../../components/SimilarValueHint';
+import { isRecommendCandidate, rolesOf } from '../../utils/recommendCandidates';
 
 interface CreateClaimFormProps {
   onSuccess?: () => void; // called after a successful create (e.g. when rendered inside a modal); falls back to navigation + reload when absent
@@ -58,7 +59,7 @@ export const CreateClaimForm: React.FC<CreateClaimFormProps> = ({ onSuccess }) =
   const [error, setError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [assignableUsers, setAssignableUsers] = useState<
-    { id: string; label: string; email?: string; department?: string; departmentId?: string }[]
+    { id: string; label: string; email?: string; department?: string; departmentId?: string; roles?: string[] }[]
   >([]);
   const [assignedToId, setAssignedToId] = useState('');
 
@@ -112,6 +113,7 @@ export const CreateClaimForm: React.FC<CreateClaimFormProps> = ({ onSuccess }) =
                 u.email ||
                 String(u.id ?? ''),
               email: u.email ? String(u.email) : undefined,
+              roles: rolesOf(u),
               department: u.department ?? u.Department ?? undefined,
               departmentId: u.departmentId
                 ? String(u.departmentId)
@@ -132,7 +134,7 @@ export const CreateClaimForm: React.FC<CreateClaimFormProps> = ({ onSuccess }) =
 
   const recommendEmployees = useMemo(
     () =>
-      assignableUsers.map((u) => ({
+      assignableUsers.filter(isRecommendCandidate).map((u) => ({
         employeeId: u.id,
         name: u.label,
         email: u.email,

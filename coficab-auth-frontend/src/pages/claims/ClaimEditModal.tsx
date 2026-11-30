@@ -5,6 +5,7 @@ import { EmployeeRecommendationBanner } from '../../components/EmployeeRecommend
 import { useTranslation } from 'react-i18next';
 import { useReferenceLists } from '../../hooks/useReferenceLists';
 import { defectLabel, defectValueFromInput } from '../../utils/defectLabel';
+import { isRecommendCandidate } from '../../utils/recommendCandidates';
 
 export interface AssignableUserOption {
   id: string;
@@ -12,6 +13,7 @@ export interface AssignableUserOption {
   email?: string;
   department?: string;
   departmentId?: string;
+  roles?: string[];
 }
 
 interface ClaimEditModalProps {
@@ -42,7 +44,7 @@ export const ClaimEditModal: React.FC<ClaimEditModalProps> = ({
   const { defectTypes, clients } = useReferenceLists();
   const recommendEmployees = useMemo(
     () =>
-      assignableUsers.map((u) => ({
+      assignableUsers.filter(isRecommendCandidate).map((u) => ({
         employeeId: u.id,
         name: u.label,
         email: u.email,

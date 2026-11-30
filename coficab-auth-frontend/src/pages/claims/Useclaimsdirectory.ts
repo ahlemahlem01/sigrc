@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { adminEmployeeService } from '../../services/adminEmployeeService';
 import { employeeService } from '../../services/employeeService';
 import { getUsersForAssignment } from '../../services/actionPlanService';
+import { rolesOf } from '../../utils/recommendCandidates';
 import { getAlertClaims } from '../../services/alertService';
 import { qualityAnalysisService, StartAnalysisRequestDto } from '../../services/qualityAnalysisService';
 import { Claim, UpdateClaimCommand } from '../../types/qualityAnalysis';
@@ -392,6 +393,7 @@ export const useClaimsDirectory = (accessToken: string | null) => {
               id,
               label,
               email: u.email ? String(u.email) : undefined,
+              roles: rolesOf(u),
               department: u.department ?? u.Department ?? undefined,
               departmentId: u.departmentId
                 ? String(u.departmentId)
