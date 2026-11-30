@@ -952,6 +952,7 @@ const submitClaim = async (statusCode: 'DRAFT' | 'OUVERTE') => {
                 {/* STEP 1: GENERAL INFO */}
                 {currentStep === 1 && (
                   <>
+                  {SHOW_INTERNAL_ORIGIN && (
                   <div className="pfe-field">
                     <label>{t('qrqc.origin')}</label>
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }} role="group" aria-label={t('qrqc.origin')}>
@@ -983,6 +984,7 @@ const submitClaim = async (statusCode: 'DRAFT' | 'OUVERTE') => {
                       </div>
                     )}
                   </div>
+                  )}
 
                   <div className="pfe-field">
                     <label>{t('createClaim.sourceProof')}</label>
@@ -1501,5 +1503,8 @@ const submitClaim = async (statusCode: 'DRAFT' | 'OUVERTE') => {
     </div>
   );
 };
+
+/** Internal (workshop) claims are switched off: only customer claims can be created. Set to true to bring the origin choice back. */
+const SHOW_INTERNAL_ORIGIN = false;
 
 export default CreateClaimForm;

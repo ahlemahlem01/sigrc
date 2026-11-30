@@ -29,11 +29,14 @@ const duration = (minutes: number) => `${Math.floor(minutes / 60)} h ${String(mi
  * to deal with them. It only reads the claims, their analyses and their action plans: nothing is typed twice. It refreshes itself, keeps the
  * last data when the network drops, and prints as a one-page sheet for the morning point.
  */
+/** Internal (workshop) claims are switched off: the board shows customer claims only. Set to true to bring the internal / all choice back. */
+const SHOW_INTERNAL_SCOPE = false;
+
 export default function QrqcBoardPage() {
   const { t, i18n } = useTranslation();
   const { accessToken } = useAuth();
   const navigate = useNavigate();
-  const [scope, setScope] = useState<'internal' | 'all'>('internal');
+  const [scope, setScope] = useState<'internal' | 'all'>(SHOW_INTERNAL_SCOPE ? 'internal' : 'all');
   const [board, setBoard] = useState<Board | null>(null);
   const [offline, setOffline] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -114,6 +117,7 @@ export default function QrqcBoardPage() {
           <span className={`text-[11px] font-semibold px-2.5 py-1 rounded-full ${offline ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-700'}`}>
             {offline ? t('qrqc.offline') : t('qrqc.online')}
           </span>
+          {SHOW_INTERNAL_SCOPE && (
           <div className="inline-flex p-1 rounded-xl bg-slate-50 border border-slate-200" role="group" aria-label={t('qrqc.scopeLabel')}>
             {(['internal', 'all'] as const).map((s) => (
               <button key={s} type="button" aria-pressed={scope === s} onClick={() => { setScope(s); setLineFilter(null); }}
@@ -122,6 +126,7 @@ export default function QrqcBoardPage() {
               </button>
             ))}
           </div>
+          )}
           <button type="button" className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white" onClick={() => window.print()}>{t('qrqc.print')}</button>
           {isAdminView && <button type="button" className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white disabled:opacity-50" disabled={exporting} onClick={() => void exportSap()} title={t('qrqc.exportHint')}>
             {t('qrqc.export')}
