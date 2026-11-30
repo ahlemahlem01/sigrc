@@ -40,7 +40,8 @@ import { CameraCaptureModal } from '../../components/CameraCaptureModal';
 import { ClaimCreationSheet } from '../../components/ClaimCreationSheet';
 import { applySimilarCase, SimilarCase } from '../../utils/similarCase';
 import SimilarValueHint from '../../components/SimilarValueHint';
-import { isRecommendCandidate, rolesOf } from '../../utils/recommendCandidates';
+import { isRecommendCandidate } from '../../utils/recommendCandidates';
+import { mapAssignableUser, usersFromResponse } from './useAssignableUsers';
 
 interface CreateClaimFormProps {
   onSuccess?: () => void; // called after a successful create (e.g. when rendered inside a modal); falls back to navigation + reload when absent
@@ -102,27 +103,7 @@ export const CreateClaimForm: React.FC<CreateClaimFormProps> = ({ onSuccess }) =
     getUsersForAssignment(accessToken)
       .then((res) => {
         if (cancelled) return;
-        const raw = Array.isArray(res.data) ? res.data : (res.data?.$values ?? res.data?.items ?? []);
-        setAssignableUsers(
-          (raw as any[])
-            .map((u) => ({
-              id: String(u.id ?? u.userId ?? ''),
-              label:
-                u.fullName ||
-                [u.firstName, u.lastName].filter(Boolean).join(' ').trim() ||
-                u.email ||
-                String(u.id ?? ''),
-              email: u.email ? String(u.email) : undefined,
-              roles: rolesOf(u),
-              department: u.department ?? u.Department ?? undefined,
-              departmentId: u.departmentId
-                ? String(u.departmentId)
-                : u.DepartmentId
-                  ? String(u.DepartmentId)
-                  : undefined,
-            }))
-            .filter((u) => u.id)
-        );
+        setAssignableUsers(usersFromResponse(res.data).map(mapAssignableUser).filter((u) => u.id));
       })
       .catch(() => {
         if (!cancelled) setAssignableUsers([]);
